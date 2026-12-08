@@ -76,6 +76,7 @@ build_linux() {
     export PATH='$PATH' COREPACK_ENABLE_DOWNLOAD_PROMPT=0 ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
     rm -rf dist/linux-*unpacked
     pnpm install --frozen-lockfile
+    pnpm -C mobile install --frozen-lockfile
     pnpm build:wsl-guest
     pnpm build:native
     pnpm build:release:javascript
@@ -90,6 +91,7 @@ build_mac() {
     export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0 ORCA_COMPUTER_MACOS_SIGN_IDENTITY=-
     rm -rf dist/mac-arm64
     pnpm install --frozen-lockfile
+    pnpm -C mobile install --frozen-lockfile
     pnpm build:wsl-guest
     pnpm build:native
     pnpm build:release:javascript
