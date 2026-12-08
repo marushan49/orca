@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_URL="${ORCAFORK_REPO_URL:-https://github.com/marushan49/orca.git}"
+UPSTREAM_URL="https://github.com/stablyai/orca.git"
+BASE="$HOME/.local/share/orca-fork"
+SRC="${ORCAFORK_SRC:-$BASE/src}"
+APP="$BASE/app"
+NODE_DIR="$BASE/node"
+LOG_DIR="$HOME/.local/state/orca-fork"
+UNIT="orca-server.service"
+NODE_VERSION="24.22.3"
+export PATH="$BASE/bin:$NODE_DIR/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+mode="${1:-update}"
+mkdir -p "$LOG_DIR"
+
+log() { printf '%s %s\n' "$(date -Is 2>/dev/null || date +%Y-%m-%dT%H:%M:%S%z)" "$*" | tee -a "$LOG_DIR/update.log" >&2; }
+
+ensure_node() {
+  if [ "$("$NODE_DIR/bin/node" -v 2>/dev/null)" = "v$NODE_VERSION" ]; then
+    return 0
+  fi
+  local os arch file tmp
+  case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) log "node: unsupported OS"; return 1 ;; esac
+  case "$(uname -m)" in x86_64) arch=x64 ;; aarch64 | arm64) arch=arm64 ;; *) log "node: unsupported arch"; return 1 ;; esac
+  file="node-v$NODE_VERSION-$os-$arch.tar.gz"
+  tmp="$(mktemp -d)"
+  curl -fsSLo "$tmp/$file" "https://nodejs.org/dist/v$NODE_VERSION/$file"
+  curl -fsSLo "$tmp/SHASUMS256.txt" "https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt"
+  (cd "$tmp" && grep " $file\$" SHASUMS256.txt | shasum -a 256 -c -) >/dev/null
+  rm -rf "$NODE_DIR" && mkdir -p "$NODE_DIR"
+  tar -xzf "$tmp/$file" -C "$NODE_DIR" --strip-components=1
+  rm -rf "$tmp"
+  mkdir -p "$BASE/bin"
+  "$NODE_DIR/bin/corepack" enable --install-directory "$BASE/bin"
+  log "node: installed v$NODE_VERSION"
+}
+
+ensure_clone() {
+  if [ ! -d "$SRC/.git" ]; then
+    mkdir -p "$(dirname "$SRC")"
+    git clone -q --filter=blob:none "$REPO_URL" "$SRC"
+  fi
+  git -C "$SRC" remote get-url upstream >/dev/null 2>&1 || git -C "$SRC" remote add upstream "$UPSTREAM_URL"
+}
+
+sync_upstream() {
+  local push_url="${ORCAFORK_PUSH_URL:-git@github-private:marushan49/orca.git}"
+  git -C "$SRC" fetch -q origin main
+  git -C "$SRC" fetch -q upstream main
+  git -C "$SRC" checkout -q main
+  git -C "$SRC" merge -q --ff-only origin/main
+  if git -C "$SRC" merge-base --is-ancestor upstream/main HEAD; then
+    log "sync: nothing new"
+    return 0
+  fi
+  if ! git -C "$SRC" -c user.name="orca-fork-sync" -c user.email="orca-fork-sync@localhost" \
+    merge -q --no-edit upstream/main; then
+    git -C "$SRC" merge --abort || true
+    log "sync: CONFLICT merging upstream/main, nothing pushed; resolve manually in ~/projects/orca"
+    return 1
+  fi
+  git -C "$SRC" push -q "$push_url" main
+  log "sync: merged upstream $(git -C "$SRC" rev-parse --short upstream/main), pushed $(git -C "$SRC" rev-parse --short HEAD)"
+}
+
+build_linux() {
+  local arch scheduler=()
+  case "$(uname -m)" in x86_64) arch=x64 ;; *) arch=arm64 ;; esac
+  if command -v pandaos-build-scheduler >/dev/null 2>&1; then
+    scheduler=(pandaos-build-scheduler --priority background --label orca-fork --)
+  fi
+  (cd "$SRC" && "${scheduler[@]}" bash -c "set -e
+    export PATH='$PATH' COREPACK_ENABLE_DOWNLOAD_PROMPT=0 ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
+    rm -rf dist/linux-*unpacked
+    pnpm install --frozen-lockfile
+    pnpm build:release
+    node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+    pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --$arch --publish never") \
+    >>"$LOG_DIR/build.log" 2>&1
+  rsync -a --delete "$SRC"/dist/linux-*unpacked/ "$APP/"
+}
+
+build_mac() {
+  (cd "$SRC" && bash -c "set -e
+    export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
+    rm -rf dist/mac-arm64
+    pnpm install --frozen-lockfile
+    pnpm build:release
+    node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+    CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
+      --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false") \
+    >>"$LOG_DIR/build.log" 2>&1
+  local running=0
+  pgrep -xq Orca && running=1
+  if [ "$running" = 1 ]; then
+    osascript -e 'quit app "Orca"' || true
+    sleep 5
+  fi
+  rm -rf /Applications/Orca.app
+  ditto "$SRC/dist/mac-arm64/Orca.app" /Applications/Orca.app
+  codesign --force --deep --sign - /Applications/Orca.app >/dev/null 2>&1 || true
+  if [ "$running" = 1 ]; then
+    open -g -a /Applications/Orca.app
+    log "update: restarted Orca.app"
+  fi
+}
+
+update() {
+  ensure_node
+  ensure_clone
+  git -C "$SRC" fetch -q origin main
+  git -C "$SRC" checkout -q main
+  git -C "$SRC" merge -q --ff-only origin/main
+  local head built start
+  head="$(git -C "$SRC" rev-parse HEAD)"
+  built="$(cat "$LOG_DIR/built-commit" 2>/dev/null || true)"
+  if [ "$head" = "$built" ]; then
+    log "update: $(git -C "$SRC" rev-parse --short HEAD) already built"
+  else
+    log "update: building $(git -C "$SRC" rev-parse --short HEAD)"
+    start="$(date +%s)"
+    if [ "$(uname -s)" = Darwin ]; then
+      build_mac
+    else
+      build_linux
+    fi
+    echo "$head" >"$LOG_DIR/built-commit"
+    log "update: built $(git -C "$SRC" rev-parse --short HEAD) in $(($(date +%s) - start))s"
+    restart_unit
+  fi
+  share_build "$head"
+}
+
+restart_unit() {
+  if [ "$(uname -s)" = Linux ] && systemctl --user is-enabled -q "$UNIT" 2>/dev/null; then
+    systemctl --user restart "$UNIT"
+    log "update: restarted $UNIT"
+  fi
+}
+
+share_build() {
+  local head="$1" peer
+  for peer in ${ORCAFORK_SHARE_TO:-}; do
+    if [ "$(ssh -o BatchMode=yes "$peer" cat .local/state/orca-fork/built-commit 2>/dev/null)" = "$head" ]; then
+      continue
+    fi
+    if ssh -o BatchMode=yes "$peer" mkdir -p .local/share/orca-fork .local/state/orca-fork \
+      && rsync -a --delete "$APP/" "$peer:.local/share/orca-fork/app/" \
+      && rsync -a "$0" "$peer:.local/bin/orca-fork-update" \
+      && ssh -o BatchMode=yes "$peer" "echo $head > .local/state/orca-fork/built-commit && systemctl --user restart $UNIT"; then
+      log "share: copied $(git -C "$SRC" rev-parse --short "$head") to $peer and restarted it"
+    else
+      log "share: copying to $peer failed"
+    fi
+  done
+}
+
+install_service() {
+  local host="${ORCAFORK_HOST:?set ORCAFORK_HOST to the meshnet IP}"
+  local port="${ORCAFORK_PORT:-41768}"
+  local unit_dir="$HOME/.config/systemd/user"
+  mkdir -p "$unit_dir"
+  cat >"$unit_dir/$UNIT" <<EOF
+[Unit]
+Description=Orca server (marushan49 fork)
+After=network-online.target
+
+[Service]
+Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=ORCA_BACKGROUND_LAUNCH=1
+WorkingDirectory=$HOME
+ExecStart=$APP/orca-ide serve --bind $host --port $port --refuse-public
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+EOF
+  if [ -n "${ORCAFORK_UPDATE_TIMES:-}" ]; then
+    cat >"$unit_dir/orca-fork-update.service" <<EOF
+[Unit]
+Description=Update Orca fork build
+
+[Service]
+Type=oneshot
+Environment=ORCAFORK_SHARE_TO=${ORCAFORK_SHARE_TO:-}
+ExecStart=$HOME/.local/bin/orca-fork-update ${ORCAFORK_UPDATE_MODE:-update}
+EOF
+    {
+      printf '[Unit]\nDescription=Orca fork update twice a day\n\n[Timer]\n'
+      local t
+      for t in $ORCAFORK_UPDATE_TIMES; do printf 'OnCalendar=*-*-* %s:00 UTC\n' "$t"; done
+      printf 'Persistent=true\nRandomizedDelaySec=5m\n\n[Install]\nWantedBy=timers.target\n'
+    } >"$unit_dir/orca-fork-update.timer"
+  fi
+  systemctl --user daemon-reload
+  systemctl --user enable --now "$UNIT"
+  if [ -n "${ORCAFORK_UPDATE_TIMES:-}" ]; then
+    systemctl --user enable --now orca-fork-update.timer
+  fi
+}
+
+install_launchd() {
+  local plist="$HOME/Library/LaunchAgents/com.marushan.orca-fork-update.plist"
+  mkdir -p "$HOME/Library/LaunchAgents" "$BASE"
+  cp "$0" "$BASE/update.sh"
+  chmod +x "$BASE/update.sh"
+  cat >"$plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.marushan.orca-fork-update</string>
+  <key>ProgramArguments</key><array><string>$BASE/update.sh</string><string>update</string></array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>${ORCAFORK_MAC_HOUR_1:-7}</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>${ORCAFORK_MAC_HOUR_2:-19}</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>$LOG_DIR/launchd.log</string>
+  <key>StandardErrorPath</key><string>$LOG_DIR/launchd.log</string>
+</dict>
+</plist>
+EOF
+  launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+}
+
+case "$mode" in
+  update) update ;;
+  sync-and-update) ensure_node; ensure_clone; sync_upstream || true; update ;;
+  sync) ensure_clone; sync_upstream ;;
+  install-service) install_service ;;
+  install-launchd) install_launchd ;;
+  *) echo "usage: orca-fork-update [update|sync|sync-and-update|install-service|install-launchd]" >&2; exit 2 ;;
+esac
