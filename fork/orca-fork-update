@@ -76,7 +76,9 @@ build_linux() {
     export PATH='$PATH' COREPACK_ENABLE_DOWNLOAD_PROMPT=0 ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
     rm -rf dist/linux-*unpacked
     pnpm install --frozen-lockfile
-    pnpm build:wsl-guest && pnpm build:native && pnpm build:release:javascript
+    pnpm build:wsl-guest
+    pnpm build:native
+    pnpm build:release:javascript
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
     pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --$arch --publish never") \
     >>"$LOG_DIR/build.log" 2>&1
@@ -85,10 +87,12 @@ build_linux() {
 
 build_mac() {
   (cd "$SRC" && bash -c "set -e
-    export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
+    export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0 ORCA_COMPUTER_MACOS_SIGN_IDENTITY=-
     rm -rf dist/mac-arm64
     pnpm install --frozen-lockfile
-    pnpm build:wsl-guest && pnpm build:native && pnpm build:release:javascript
+    pnpm build:wsl-guest
+    pnpm build:native
+    pnpm build:release:javascript
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
     CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
       --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false") \
