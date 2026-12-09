@@ -126,6 +126,14 @@ mcp_from_garden() {
   bash "$SRC/fork/orca-mcp-from-garden" >>"$LOG_DIR/update.log" 2>&1 || log "mcp: garden import failed"
 }
 
+pandaos_session_dirs() {
+  local f="${ORCA_USER_DATA_PATH:-$HOME/.config/orca}/claude-observed-config-dirs.json" dirs
+  dirs="$(find "$HOME/.pandaos/provider-accounts" -mindepth 2 -maxdepth 2 -type d -name projects -printf '%h\n' 2>/dev/null | jq -R . | jq -sc .)"
+  [ "$dirs" = "[]" ] && return 0
+  [ -f "$f" ] && dirs="$(jq -c --argjson n "$dirs" '($n + .) | unique' "$f")"
+  (umask 077 && printf '%s\n' "$dirs" >"$f.tmp" && mv "$f.tmp" "$f")
+}
+
 update() {
   ensure_node
   ensure_clone
@@ -249,8 +257,8 @@ EOF
 }
 
 case "$mode" in
-  update) update; mcp_from_garden ;;
-  sync-and-update) ensure_node; ensure_clone; sync_upstream || true; update; mcp_from_garden ;;
+  update) update; mcp_from_garden; pandaos_session_dirs ;;
+  sync-and-update) ensure_node; ensure_clone; sync_upstream || true; update; mcp_from_garden; pandaos_session_dirs ;;
   sync) ensure_clone; sync_upstream ;;
   install-service) install_service ;;
   install-launchd) install_launchd ;;
