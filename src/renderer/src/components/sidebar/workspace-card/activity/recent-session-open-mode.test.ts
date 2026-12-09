@@ -3,15 +3,16 @@ import { LIVE_SESSION_WINDOW_MS, recentSessionOpenMode } from './recent-session-
 
 const now = Date.parse('2026-12-09T12:00:00.000Z')
 const ago = (ms: number) => new Date(now - ms).toISOString()
+const filePath = '/home/u/.claude/projects/-repo/a.jsonl'
 
 describe('recentSessionOpenMode', () => {
   it('opens read-only while the session file is still being written', () => {
-    expect(recentSessionOpenMode({ modifiedAt: ago(30_000), updatedAt: null }, now)).toBe(
+    expect(recentSessionOpenMode({ filePath, modifiedAt: ago(30_000), updatedAt: null }, now)).toBe(
       'read-only'
     )
     expect(
       recentSessionOpenMode(
-        { modifiedAt: ago(LIVE_SESSION_WINDOW_MS + 1), updatedAt: ago(1_000) },
+        { filePath, modifiedAt: ago(LIVE_SESSION_WINDOW_MS + 1), updatedAt: ago(1_000) },
         now
       )
     ).toBe('read-only')
@@ -20,10 +21,30 @@ describe('recentSessionOpenMode', () => {
   it('resumes once the session has been quiet for the whole window', () => {
     expect(
       recentSessionOpenMode(
-        { modifiedAt: ago(LIVE_SESSION_WINDOW_MS + 1), updatedAt: ago(LIVE_SESSION_WINDOW_MS + 1) },
+        {
+          filePath,
+          modifiedAt: ago(LIVE_SESSION_WINDOW_MS + 1),
+          updatedAt: ago(LIVE_SESSION_WINDOW_MS + 1)
+        },
         now
       )
     ).toBe('resume')
-    expect(recentSessionOpenMode({ modifiedAt: 'garbage', updatedAt: null }, now)).toBe('resume')
+    expect(recentSessionOpenMode({ filePath, modifiedAt: 'garbage', updatedAt: null }, now)).toBe(
+      'resume'
+    )
+  })
+
+  it('never resumes a PandaOS account transcript, however long it has been quiet', () => {
+    for (const path of [
+      '/home/u/.pandaos/provider-accounts/claude-team/projects/-repo/a.jsonl',
+      'C:\\Users\\u\\.pandaos\\provider-accounts\\claude-team\\projects\\a.jsonl'
+    ]) {
+      expect(
+        recentSessionOpenMode(
+          { filePath: path, modifiedAt: ago(12 * 60_000), updatedAt: null },
+          now
+        )
+      ).toBe('pandaos')
+    }
   })
 })

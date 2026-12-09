@@ -31505,7 +31505,8 @@
   "worktreeCard": {
     "recentSessions": {
       "label": "Letzte Sitzungen",
-      "runningElsewhere": "Diese Session war gerade woanders aktiv, deshalb öffnet sich ihr Protokoll nur lesend."
+      "runningElsewhere": "Diese Session war gerade woanders aktiv, deshalb öffnet sich ihr Protokoll nur lesend.",
+      "runsInPandaOs": "Diese Session läuft in PandaOS, deshalb öffnet Orca ihr Protokoll nur lesend."
     }
   }
 }

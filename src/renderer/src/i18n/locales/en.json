@@ -33679,7 +33679,8 @@
   "worktreeCard": {
     "recentSessions": {
       "label": "Recent sessions",
-      "runningElsewhere": "This session was just active elsewhere, so its log opens read-only."
+      "runningElsewhere": "This session was just active elsewhere, so its log opens read-only.",
+      "runsInPandaOs": "This session runs in PandaOS, so Orca opens its log read-only."
     }
   }
 }

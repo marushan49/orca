@@ -48,7 +48,7 @@ export function activateAiVaultResumeWorkspace(
   )
 }
 
-/** Adopt through the eligibility verdict; silent terminal fallback would hide actionable refusals. */
+/** Adopt through the eligibility verdict; silent terminal fallback would hide actionable refusals. Settles once the launch does. */
 export async function resumeAiVaultSessionInNewChat(
   session: AiVaultSession,
   rowAgent: CliConversationRowAgent,
@@ -116,7 +116,7 @@ export async function resumeAiVaultSessionInNewChat(
       replacing?.onSettled(null)
       return
     }
-    void launch.settlement.then((settlement) => {
+    return launch.settlement.then((settlement) => {
       const state = useAppStore.getState()
       if (
         waitForCreate &&
