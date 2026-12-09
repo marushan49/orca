@@ -181,8 +181,9 @@ After=network-online.target
 [Service]
 Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=ORCA_BACKGROUND_LAUNCH=1
+Environment=ELECTRON_DISABLE_SANDBOX=1
 WorkingDirectory=$HOME
-ExecStart=$APP/orca-ide serve --bind $host --port $port --refuse-public
+ExecStart=$APP/orca-ide serve --bind $host --port $port --pairing-address $host --refuse-public
 Restart=always
 RestartSec=10
 

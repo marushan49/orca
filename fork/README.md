@@ -12,7 +12,7 @@ Own build of Orca from this fork, kept current with `stablyai/orca`. Code change
 | zotac        | server, builds itself                                  | `ws://100.76.77.158:41768`    |
 | macbook      | desktop app built from this fork, client only          |                               |
 
-Servers run `orca-ide serve --bind <meshnet-ip> --port 41768 --refuse-public` as the user unit `orca-server.service`. They listen only on the NordVPN meshnet IP. Port 41768 is inside the 41000-41999 range the worker firewalls allow on `nordlynx`.
+Servers run `orca-ide serve --bind <meshnet-ip> --port 41768 --pairing-address <meshnet-ip> --refuse-public` as the user unit `orca-server.service`, with `ELECTRON_DISABLE_SANDBOX=1` because the unpacked build has no setuid `chrome-sandbox`. They listen only on the NordVPN meshnet IP. Port 41768 is inside the 41000-41999 range the worker firewalls allow on `nordlynx`.
 
 ## Update flow
 
