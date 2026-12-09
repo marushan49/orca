@@ -20,6 +20,7 @@ export function appendProjectGroupSections(
     hideEmptyGroups: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: Map<string, number> | undefined
+    groupIdOf?: (entry: OrderedGroupEntry[1]) => string | null
   }
 ): void {
   const { result, collapsedGroups } = ctx
@@ -36,7 +37,8 @@ export function appendProjectGroupSections(
       folderCountByGroupId,
       hideEmptyGroups: args.hideEmptyGroups,
       projectOrderBy: args.projectOrderBy,
-      repoOrder: args.repoOrder
+      repoOrder: args.repoOrder,
+      groupIdOf: args.groupIdOf
     },
     {
       group: (projectGroup, depth, count) => {

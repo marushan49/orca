@@ -28,6 +28,7 @@ import { createProjectGroupHostLookup } from './hosts/project-group-host-ids'
 import { buildWorktreeOccurrencePlan } from './lineage/worktree-occurrence-plan'
 import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
 import type { OrderedGroupEntry } from './sections/worktree-group-entry'
+import { planMergedProjectGroups } from './sections/merged-project-groups'
 
 import {
   appendProjectGroupSections,
@@ -35,7 +36,11 @@ import {
 } from './sections/project-group-sections'
 import { getSidebarLineageChildren } from './lineage/pinned-section-worktrees'
 import { emitPinnedGroup } from './sections/pinned-group-rows'
-import { appendWorktreeRows, buildPendingCreationRow } from './sections/row-builders'
+import {
+  appendWorktreeRows,
+  buildPendingCreationRow,
+  groupPendingCreationsByRepo
+} from './sections/row-builders'
 import { getRenderableFolderWorkspaces } from './folders/folder-workspace-lanes'
 import {
   getSidebarFolderOccurrences,
@@ -91,7 +96,6 @@ export type SidebarRowPlanInputs = {
   hiddenProjects?: HiddenProjects
 }
 
-const EMPTY_PENDING_BY_REPO = new Map<string, PendingCreationRef[]>()
 const EMPTY_LINEAGE_CHILDREN = new Map<string, Worktree[]>()
 
 /** Plans the sidebar's sections once; `render` emits rows for a collapse state. */
@@ -111,7 +115,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     lineageParentIdentities,
     worktreeMap,
     nestLineage,
-    projectGroups,
+    projectGroups: storedGroups,
     placeholderRepoIds,
     importedWorktreesByRepo,
     newExternalWorktreesInboxByRepo,
@@ -123,6 +127,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     pinnedDisplayPolicy,
     filterRepoIds
   } = inputs
+  const merged = planMergedProjectGroups(storedGroups, repoMap)
+  const projectGroups = merged.groups
   const hideEmptyGroups =
     groupBy === 'repo' &&
     projectGroups.length > 0 &&
@@ -131,19 +137,10 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
-  const renderableFolderWorkspaces = getRenderableFolderWorkspaces(folderWorkspaces, projectGroups)
-  let pendingByRepo = EMPTY_PENDING_BY_REPO
-  if (pendingCreations.length > 0) {
-    pendingByRepo = new Map<string, PendingCreationRef[]>()
-    for (const creation of pendingCreations) {
-      const list = pendingByRepo.get(creation.repoId)
-      if (list) {
-        list.push(creation)
-      } else {
-        pendingByRepo.set(creation.repoId, [creation])
-      }
-    }
-  }
+  const renderableFolderWorkspaces = merged.remapFolders(
+    getRenderableFolderWorkspaces(folderWorkspaces, storedGroups)
+  )
+  const pendingByRepo = groupPendingCreationsByRepo(pendingCreations)
 
   const projectGroupPaths = getProjectGroupOccurrencePaths(projectGroups)
   // Folder rows are occurrences too, so a folder parent nests its children like any other row.
@@ -187,7 +184,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         repoOrder,
         projectOrderBy,
         renderableFolderWorkspaces,
-        projectGroupPaths
+        projectGroupPaths,
+        projectGroupIdOf: merged.groupIdOf
       })
   })
   const pinnedSectionWorktrees =
@@ -311,12 +309,13 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       folderWorkspaces: renderableFolderWorkspaces,
       hideEmptyGroups,
       projectOrderBy,
-      repoOrder
+      repoOrder,
+      groupIdOf: merged.groupIdOf
     })
 
     return result
   }
   // Only host sections read it, to place an empty group; built once per plan, on first use.
-  const getProjectGroupHostIds = createProjectGroupHostLookup(repos, projectGroups, defaultHostId)
+  const getProjectGroupHostIds = createProjectGroupHostLookup(repos, storedGroups, defaultHostId)
   return { occurrencePlan, render, getProjectGroupHostIds }
 }

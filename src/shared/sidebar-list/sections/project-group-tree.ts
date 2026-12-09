@@ -37,6 +37,8 @@ export function walkProjectGroupTree<V extends GroupedProjectEntry>(
     hideEmptyGroups?: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: ReadonlyMap<string, number> | undefined
+    /** Defaults to the anchor repo's own group. */
+    groupIdOf?: (entry: V) => string | null
   },
   visit: ProjectGroupTreeVisitor<V>
 ): void {
@@ -46,12 +48,13 @@ export function walkProjectGroupTree<V extends GroupedProjectEntry>(
     folderCountByGroupId,
     hideEmptyGroups,
     projectOrderBy,
-    repoOrder
+    repoOrder,
+    groupIdOf
   } = args
 
   const groupByProjectGroupId = new Map<string | null, [string, V][]>()
   for (const entry of entries) {
-    const projectGroupId = entry[1].repo?.projectGroupId ?? null
+    const projectGroupId = groupIdOf ? groupIdOf(entry[1]) : (entry[1].repo?.projectGroupId ?? null)
     const list = groupByProjectGroupId.get(projectGroupId) ?? []
     list.push(entry)
     groupByProjectGroupId.set(projectGroupId, list)
