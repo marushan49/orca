@@ -3,6 +3,7 @@
 Own build of Orca from this fork, kept current with `stablyai/orca`. Code changes against upstream:
 
 - `src/main/updater/fork-updater-enabled.ts`: the built-in updater is off, so an upstream release never replaces the fork build.
+- `config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs` reads `ORCA_FORK_TEMPLATE_TARGETS`, so packaging accepts the host-only orcad template.
 - `agentDefaultSurface` defaults to `chat` in `src/shared/settings/default-global-settings.ts` and `host-owned-settings.ts`. Agents without their own choice in Settings start as chats on the Mac and on every server.
 
 | Host         | Role                                                   | Address                       |
