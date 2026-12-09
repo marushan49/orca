@@ -33678,7 +33678,8 @@
   },
   "worktreeCard": {
     "recentSessions": {
-      "label": "Recent sessions"
+      "label": "Recent sessions",
+      "runningElsewhere": "This session was just active elsewhere, so its log opens read-only."
     }
   }
 }

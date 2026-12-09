@@ -31504,7 +31504,8 @@
   },
   "worktreeCard": {
     "recentSessions": {
-      "label": "Letzte Sitzungen"
+      "label": "Letzte Sitzungen",
+      "runningElsewhere": "Diese Session war gerade woanders aktiv, deshalb öffnet sich ihr Protokoll nur lesend."
     }
   }
 }
