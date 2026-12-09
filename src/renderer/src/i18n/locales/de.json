@@ -23371,7 +23371,8 @@
       },
       "harnessSwitch": {
         "pendingNextTurn": "Wechsel zu {{agent}} für deine nächste Nachricht"
-      }
+      },
+      "pandaOsHold": "Läuft in PandaOS. Nur lesbar, bis es dort fertig ist."
     },
     "tab": {
       "bar": {
@@ -31505,8 +31506,7 @@
   "worktreeCard": {
     "recentSessions": {
       "label": "Letzte Sitzungen",
-      "runningElsewhere": "Diese Session war gerade woanders aktiv, deshalb öffnet sich ihr Protokoll nur lesend.",
-      "runsInPandaOs": "Diese Session läuft in PandaOS, deshalb öffnet Orca ihr Protokoll nur lesend."
+      "runningElsewhere": "Diese Session war gerade woanders aktiv, deshalb öffnet sich ihr Protokoll nur lesend."
     }
   }
 }

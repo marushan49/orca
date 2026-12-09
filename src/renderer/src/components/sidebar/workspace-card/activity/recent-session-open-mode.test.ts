@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { LIVE_SESSION_WINDOW_MS, recentSessionOpenMode } from './recent-session-open-mode'
+import {
+  LIVE_SESSION_WINDOW_MS,
+  PANDAOS_LIVE_SESSION_WINDOW_MS,
+  recentSessionOpenMode
+} from './recent-session-open-mode'
 
 const now = Date.parse('2026-12-09T12:00:00.000Z')
 const ago = (ms: number) => new Date(now - ms).toISOString()
@@ -34,7 +38,7 @@ describe('recentSessionOpenMode', () => {
     )
   })
 
-  it('never resumes a PandaOS account transcript, however long it has been quiet', () => {
+  it('holds a PandaOS transcript while PandaOS may still be in a turn, then resumes it', () => {
     for (const path of [
       '/home/u/.pandaos/provider-accounts/claude-team/projects/-repo/a.jsonl',
       'C:\\Users\\u\\.pandaos\\provider-accounts\\claude-team\\projects\\a.jsonl'
@@ -45,6 +49,12 @@ describe('recentSessionOpenMode', () => {
           now
         )
       ).toBe('pandaos')
+      expect(
+        recentSessionOpenMode(
+          { filePath: path, modifiedAt: ago(PANDAOS_LIVE_SESSION_WINDOW_MS + 1), updatedAt: null },
+          now
+        )
+      ).toBe('resume')
     }
   })
 })

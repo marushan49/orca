@@ -24442,7 +24442,8 @@
       },
       "steer": {
         "unread": "Steer · waiting to be read"
-      }
+      },
+      "pandaOsHold": "Running in PandaOS. Read only until it finishes there."
     },
     "tab": {
       "bar": {
@@ -33679,8 +33680,7 @@
   "worktreeCard": {
     "recentSessions": {
       "label": "Recent sessions",
-      "runningElsewhere": "This session was just active elsewhere, so its log opens read-only.",
-      "runsInPandaOs": "This session runs in PandaOS, so Orca opens its log read-only."
+      "runningElsewhere": "This session was just active elsewhere, so its log opens read-only."
     }
   }
 }

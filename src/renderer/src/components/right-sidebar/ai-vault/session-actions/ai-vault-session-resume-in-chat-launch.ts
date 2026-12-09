@@ -54,7 +54,8 @@ export async function resumeAiVaultSessionInNewChat(
   rowAgent: CliConversationRowAgent,
   worktreeId: string,
   requestId: string,
-  replacing?: AiVaultChatReplacement
+  replacing?: AiVaultChatReplacement,
+  onChatTab?: (tabId: string) => void
 ): Promise<void> {
   try {
     const recordingHost = parseRoutableExecutionHostId(session.executionHostId)
@@ -89,6 +90,9 @@ export async function resumeAiVaultSessionInNewChat(
     const launch = beginStructuredAgentSessionProvisionalLaunch({
       plan,
       hooks: {},
+      ...(onChatTab
+        ? { onTabOpenSettled: (tabId: string | null) => tabId && onChatTab(tabId) }
+        : {}),
       ...(replacing
         ? {
             afterTabId: replacing.afterTabId,

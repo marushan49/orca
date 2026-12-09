@@ -6,11 +6,16 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
+import { NativeChatPromptSlotNotices } from '../../composer/controls/NativeChatComposerNotices'
+import {
+  pandaOsHoldNotice,
+  useNativeChatPandaOsHold
+} from '../../session/structured/native-chat-pandaos-hold'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
 /** Bottom of a structured chat's dock: standalone joined card (when no joinable surface is shown),
- *  bot server outage recovery, agent install slot, and the chat composer. */
+ *  bot server outage recovery, agent install slot, and the chat composer, which a PandaOS hold replaces. */
 export function NativeChatStructuredDockFooter({
   pane,
   paneKey,
@@ -44,20 +49,25 @@ export function NativeChatStructuredDockFooter({
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
 }): React.JSX.Element {
+  const pandaOsHeld = useNativeChatPandaOsHold(pane.sessionId)
+  const composerOpen = composerShown && !pandaOsHeld
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
       {botServerDown && hostOutage ? (
         <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />
       ) : null}
-      {composerShown && (
+      {composerShown && pandaOsHeld ? (
+        <NativeChatPromptSlotNotices notices={[...(notices ?? []), pandaOsHoldNotice()]} />
+      ) : null}
+      {composerOpen && (
         <NativeChatInstallSlot
           install={install}
           agentLabel={agentLabel}
           inCard={setupFailedInCard}
         />
       )}
-      {composerShown ? (
+      {composerOpen ? (
         <NativeChatComposer
           ref={composerRef}
           terminalTabId={pane.tabId}

@@ -17,14 +17,19 @@ import { openAiVaultSessionLogInOrca } from '@/components/right-sidebar/ai-vault
 import { resumeAiVaultSessionInNewChat } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-session-resume-in-chat-launch'
 import { adoptsCliConversations } from '../../../../../../shared/agent-session/view/structured-agent-cli-conversation-adoption'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
-import { parseRoutableExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  parseRoutableExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { aiVaultSessionLogFilePath } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-log-resource'
 import type { RuntimeTerminalPathResolution } from '../../../../../../shared/terminal/runtime-terminal-file-path'
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
-import { recentSessionOpenMode } from './recent-session-open-mode'
+import { holdNativeChatForPandaOs } from '@/components/native-chat/session/structured/native-chat-pandaos-hold'
+import { isPandaOsSessionFile, recentSessionOpenMode } from './recent-session-open-mode'
 
 const opening = new Set<string>()
+const resumedChats = new Map<string, { worktreeId: string; sessionId: string }>()
 
 function openSessionHistory(worktreeId: string): void {
   activateAndRevealWorkspace(worktreeId)
@@ -33,34 +38,44 @@ function openSessionHistory(worktreeId: string): void {
   setRightSidebarOpen(true)
 }
 
-/** A chat an earlier click resumed this session in, failed or still starting. */
-function focusResumedChat(session: AiVaultSession): boolean {
+function sessionKey(session: AiVaultSession): string {
+  return `${session.executionHostId ?? ''}\n${session.sessionId}`
+}
+
+function focusChat(
+  worktreeId: string,
+  sessionId: string,
+  executionHostId?: ExecutionHostId
+): boolean {
+  const tab = findStructuredAgentSessionTab(useAppStore.getState().unifiedTabsByWorktree, {
+    workspaceId: worktreeId,
+    sessionId
+  })
+  return Boolean(
+    tab &&
+    activateAndRevealWorkspace(worktreeId, executionHostId ? { executionHostId } : undefined) !==
+      false &&
+    activateStructuredAgentSessionTab({ worktreeId, tabId: tab.id, flashPane: true })
+  )
+}
+
+/** The chat an earlier click resumed this session in, failed, still starting or open; its id when focused. */
+function focusResumedChat(session: AiVaultSession): string | null {
+  const known = resumedChats.get(sessionKey(session))
+  if (known && focusChat(known.worktreeId, known.sessionId)) {
+    return known.sessionId
+  }
   const hostId = parseRoutableExecutionHostId(session.executionHostId)?.id
-  const { unifiedTabsByWorktree } = useAppStore.getState()
   for (const { intent } of structuredLaunchStates()) {
     if (
-      intent.params.resumeFrom?.providerSessionId !== session.sessionId ||
-      intent.executionHostId !== hostId
+      intent.params.resumeFrom?.providerSessionId === session.sessionId &&
+      intent.executionHostId === hostId &&
+      focusChat(intent.worktreeId, intent.sessionId, intent.executionHostId)
     ) {
-      continue
-    }
-    const tab = findStructuredAgentSessionTab(unifiedTabsByWorktree, {
-      workspaceId: intent.worktreeId,
-      sessionId: intent.sessionId
-    })
-    if (
-      tab &&
-      activateAndRevealWorkspace(intent.worktreeId, { executionHostId: intent.executionHostId }) !==
-        false
-    ) {
-      return activateStructuredAgentSessionTab({
-        worktreeId: intent.worktreeId,
-        tabId: tab.id,
-        flashPane: true
-      })
+      return intent.sessionId
     }
   }
-  return false
+  return null
 }
 
 /** A runtime host's log opens through the read grant its host issues for files outside workspaces. */
@@ -112,7 +127,14 @@ async function openSessionLog(
 }
 
 async function openSession(session: AiVaultSession, worktreeId: string): Promise<void> {
+  const mode = recentSessionOpenMode(session, Date.now())
+  const hold = (chatSessionId: string): void => {
+    if (isPandaOsSessionFile(session.filePath)) {
+      holdNativeChatForPandaOs(chatSessionId, mode === 'pandaos')
+    }
+  }
   if (session.structuredSession) {
+    hold(session.structuredSession.sessionId)
     await activateAiVaultStructuredSession(session)
     return
   }
@@ -122,19 +144,9 @@ async function openSession(session: AiVaultSession, worktreeId: string): Promise
     activateTabAndFocusPane(pane.tabId, pane.leafId, { flashFocusedPane: true })
     return
   }
-  const mode = recentSessionOpenMode(session, Date.now())
-  if (mode === 'pandaos') {
-    await openSessionLog(
-      session,
-      worktreeId,
-      translate(
-        'worktreeCard.recentSessions.runsInPandaOs',
-        'This session runs in PandaOS, so Orca opens its log read-only.'
-      )
-    )
-    return
-  }
-  if (focusResumedChat(session)) {
+  const focused = focusResumedChat(session)
+  if (focused) {
+    hold(focused)
     return
   }
   if (!adoptsCliConversations(session.agent)) {
@@ -156,16 +168,27 @@ async function openSession(session: AiVaultSession, worktreeId: string): Promise
     session,
     session.agent,
     worktreeId,
-    createNonSecureContextUuid()
+    createNonSecureContextUuid(),
+    undefined,
+    (tabId) => {
+      const tab = useAppStore.getState().getTab(tabId)
+      if (tab?.contentType === 'agent-session') {
+        resumedChats.set(sessionKey(session), {
+          worktreeId: tab.worktreeId,
+          sessionId: tab.entityId
+        })
+        hold(tab.entityId)
+      }
+    }
   )
 }
 
-/** Opens exactly this session: its open tab if any, else its log when it runs elsewhere, else a resumed chat. */
+/** Opens exactly this session: its open tab if any, else its log when it runs elsewhere, else a resumed chat (held read-only while PandaOS writes it). */
 export async function openRecentWorktreeSession(
   session: AiVaultSession,
   worktreeId: string
 ): Promise<void> {
-  const key = `${session.executionHostId ?? ''}\n${session.sessionId}`
+  const key = sessionKey(session)
   if (opening.has(key)) {
     return
   }
