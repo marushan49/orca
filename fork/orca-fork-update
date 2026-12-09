@@ -10,7 +10,8 @@ NODE_DIR="$BASE/node"
 LOG_DIR="$HOME/.local/state/orca-fork"
 UNIT="orca-server.service"
 NODE_VERSION="24.22.3"
-export PATH="$BASE/bin:$NODE_DIR/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="$BASE/bin:$NODE_DIR/bin:$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+for rust_bin in "$HOME"/.rustup/toolchains/stable-*/bin; do [ -d "$rust_bin" ] && PATH="$PATH:$rust_bin"; done
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 mode="${1:-update}"
