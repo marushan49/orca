@@ -4,6 +4,7 @@ import type { WorktreeCardController } from '../controller/use-worktree-card-con
 import WorktreeCardAgents from '../activity/WorktreeCardAgents'
 import { WorktreeCardAgentMarkStack } from '../activity/WorktreeCardAgentMarkStack'
 import { WorktreeCardLineAgents } from '../activity/worktree-card-line-agents'
+import WorktreeCardRecentSessions from '../activity/WorktreeCardRecentSessions'
 import { WorktreeCardLineAgentMore } from '../activity/worktree-card-line-agent-more'
 import {
   renderWorktreeCardIndicators,
@@ -83,6 +84,13 @@ export const CARD_ACTIVITY_PARTS = {
   )),
   LineAgentMore: part([], (_props, _children, card) => (
     <WorktreeCardLineAgentMore worktreeId={card.worktree.id} />
+  )),
+  RecentSessions: part(['hostLabel'], (props, _children, card) => (
+    <WorktreeCardRecentSessions
+      worktreeId={card.worktree.id}
+      path={card.worktree.path}
+      hostLabel={optionalText(props.hostLabel)}
+    />
   )),
   RemoteBranchConflict: part([], (_props, _children, { remoteBranchConflict }) =>
     remoteBranchConflict ? (

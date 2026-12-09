@@ -2836,7 +2836,8 @@
       "searchProjects": "Projekte suchen",
       "searchProjectsPlaceholder": "Projekte suchen…",
       "selectedCount": "{{count}} von {{total}}",
-      "status": "Status"
+      "status": "Status",
+      "recentSessions": "Letzte Sitzungen"
     },
     "workspaceOptionsSheet": {
       "backToOptions": "Zurück zu den Arbeitsbereichsoptionen",

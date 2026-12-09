@@ -37,6 +37,7 @@
     "star": "vars.compact && ws.isMain && !vars.folder",
     "headerActions": "vars.star || place.deleteQuickAction",
     "inlineAgents": "options.show.inlineAgents && !vars.compact",
+    "recentSessions": "options.show.recentSessions && !vars.compact",
     "title": "trim(ws.title)",
     "hoverBranch": "vars.newStyle ? ws.identity : vars.compact && vars.branch ? ws.branch : null",
     "hoverTitle": "len(vars.title) > 0 && vars.title != vars.hoverBranch ? vars.title : null",
@@ -305,6 +306,11 @@
             "el": "Agents",
             "when": "vars.inlineAgents",
             "props": { "tight": "=!(vars.hasMetaRow || git.remoteBranchConflict != null)" }
+          },
+          {
+            "el": "RecentSessions",
+            "when": "vars.recentSessions",
+            "props": { "hostLabel": "=host.contextLabel" }
           },
           {
             "el": "ChildToggle",

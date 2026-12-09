@@ -8053,7 +8053,8 @@
           "optionsActiveFilters_other": "Arbeitsbereichsoptionen ({{count}} Filter aktiv)",
           "optionsFilterCount_one": "Arbeitsbereichsoptionen ({{count}} Filter)",
           "optionsFilterCount_other": "Arbeitsbereichsoptionen ({{count}} Filter)",
-          "selectionSection": "Auswahl"
+          "selectionSection": "Auswahl",
+          "recentSessions": "Letzte Sitzungen"
         },
         "SshTargetRow": {
           "4677394048": "Verbindung wird hergestellt…",
@@ -31499,6 +31500,11 @@
     "removal": {
       "gitUnconfirmed": "Die Prüfung mit Git war nicht möglich, daher konnte die Bereinigung nicht abgeschlossen werden",
       "replacementCheckoutKept": "Der Ordner blieb erhalten, da ihn jetzt ein neuer Checkout nutzt"
+    }
+  },
+  "worktreeCard": {
+    "recentSessions": {
+      "label": "Letzte Sitzungen"
     }
   }
 }

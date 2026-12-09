@@ -51,6 +51,8 @@ export type WorktreeCardProperty =
   | 'inline-agents'
   // Execution-host pill, shown only when the visible workspaces span more than one host; on by default.
   | 'host'
+  // Latest named Session History entries of the workspace, listed under its card; on by default.
+  | 'recent-sessions'
 
 export type WorktreeCardMode = 'Default' | 'Compact'
 

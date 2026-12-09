@@ -8746,7 +8746,8 @@
           "optionsActiveFilters_other": "Workspace options ({{count}} filters active)",
           "optionsFilterCount_one": "Workspace options ({{count}} filter)",
           "optionsFilterCount_other": "Workspace options ({{count}} filters)",
-          "clearProjectFilter": "Clear project filter"
+          "clearProjectFilter": "Clear project filter",
+          "recentSessions": "Recent sessions"
         },
         "SshTargetRow": {
           "4677394048": "Connecting…",
@@ -33673,6 +33674,11 @@
       "open": "Open",
       "alwaysAllow": "Always allow {{host}}",
       "cancel": "Cancel"
+    }
+  },
+  "worktreeCard": {
+    "recentSessions": {
+      "label": "Recent sessions"
     }
   }
 }
