@@ -94,9 +94,15 @@ build_linux() {
   rsync -a --delete "$SRC"/dist/linux-*unpacked/ "$APP/"
 }
 
+MAC_SIGN_IDENTITY="${ORCAFORK_MAC_SIGN_IDENTITY:-Apple Development: Marushan Anpalahan (27B44ZZP5X)}"
+
 build_mac() {
-  (cd "$SRC" && bash -c "set -e
-    export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0 ORCA_COMPUTER_MACOS_SIGN_IDENTITY=-
+  security find-identity -v -p codesigning | grep -qF "\"$MAC_SIGN_IDENTITY\"" || {
+    log "update: signing identity '$MAC_SIGN_IDENTITY' missing or keychain locked; run via launchctl kickstart gui/$(id -u)/com.marushan.orca-fork-update"
+    return 1
+  }
+  (cd "$SRC" && MAC_SIGN_IDENTITY="$MAC_SIGN_IDENTITY" bash -c "set -e
+    export ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0 ORCA_COMPUTER_MACOS_SIGN_IDENTITY=\"\$MAC_SIGN_IDENTITY\"
     rm -rf dist/mac-arm64
     pnpm install --frozen-lockfile
     pnpm -C mobile install --frozen-lockfile
@@ -104,8 +110,10 @@ build_mac() {
     pnpm build:native
     pnpm build:release:javascript
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-    CSC_NAME=- CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
-      --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false") \
+    CSC_NAME=\"\$MAC_SIGN_IDENTITY\" CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
+      --mac dir --arm64 --publish never -c.mac.type=development -c.mac.hardenedRuntime=true -c.mac.notarize=false
+    codesign --verify --deep --strict dist/mac-arm64/Orca.app
+    codesign -d -r- dist/mac-arm64/Orca.app 2>&1 | grep 'designated =>' | grep -q 'certificate leaf'") \
     >>"$LOG_DIR/build.log" 2>&1 || return 1
   local running=0
   pgrep -xq Orca && running=1
@@ -115,7 +123,6 @@ build_mac() {
   fi
   rm -rf /Applications/Orca.app
   ditto "$SRC/dist/mac-arm64/Orca.app" /Applications/Orca.app
-  codesign --force --deep --sign - /Applications/Orca.app >/dev/null 2>&1 || true
   if [ "$running" = 1 ]; then
     open -g -a /Applications/Orca.app
     log "update: restarted Orca.app"
