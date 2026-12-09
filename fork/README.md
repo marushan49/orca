@@ -5,6 +5,7 @@ Own build of Orca from this fork, kept current with `stablyai/orca`. Code change
 - `src/main/updater/fork-updater-enabled.ts`: the built-in updater is off, so an upstream release never replaces the fork build.
 - `config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs` reads `ORCA_FORK_TEMPLATE_TARGETS`, so packaging accepts the host-only orcad template.
 - `agentDefaultSurface` defaults to `chat` in `src/shared/settings/default-global-settings.ts` and `host-owned-settings.ts`. Agents without their own choice in Settings start as chats on the Mac and on every server.
+- The classic app icon is the PandaOS panda in Orca colors: `resources/build/icon.{icns,ico,png}` and `resources/icon.png`, rendered from one 1024 px source into Apple's 824 px rounded tile. Regenerate on the Mac with `sips` and `iconutil`; the app name stays Orca.
 
 | Host         | Role                                                   | Address                       |
 | ------------ | ------------------------------------------------------ | ----------------------------- |
