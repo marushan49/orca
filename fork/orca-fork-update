@@ -122,6 +122,10 @@ build_mac() {
   fi
 }
 
+mcp_from_garden() {
+  bash "$SRC/fork/orca-mcp-from-garden" >>"$LOG_DIR/update.log" 2>&1 || log "mcp: garden import failed"
+}
+
 update() {
   ensure_node
   ensure_clone
@@ -245,8 +249,8 @@ EOF
 }
 
 case "$mode" in
-  update) update ;;
-  sync-and-update) ensure_node; ensure_clone; sync_upstream || true; update ;;
+  update) update; mcp_from_garden ;;
+  sync-and-update) ensure_node; ensure_clone; sync_upstream || true; update; mcp_from_garden ;;
   sync) ensure_clone; sync_upstream ;;
   install-service) install_service ;;
   install-launchd) install_launchd ;;
