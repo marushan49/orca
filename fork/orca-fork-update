@@ -86,7 +86,7 @@ build_linux() {
     pnpm build:orcad-template --targets $target
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
     pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --$arch --publish never") \
-    >>"$LOG_DIR/build.log" 2>&1
+    >>"$LOG_DIR/build.log" 2>&1 || return 1
   rsync -a --delete "$SRC"/dist/linux-*unpacked/ "$APP/"
 }
 
@@ -102,7 +102,7 @@ build_mac() {
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
     CSC_NAME=- CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
       --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false") \
-    >>"$LOG_DIR/build.log" 2>&1
+    >>"$LOG_DIR/build.log" 2>&1 || return 1
   local running=0
   pgrep -xq Orca && running=1
   if [ "$running" = 1 ]; then
