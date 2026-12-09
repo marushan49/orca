@@ -2,22 +2,25 @@
 set -euo pipefail
 
 GARDEN="${MCP_GARDEN:-$HOME/.pandaos/plugin-settings/mcp-garden/data/garden.json}"
+HOURS_DATA="${HOURS_MCP_DATA:-$HOME/.pandaos/plugin-settings/hours-mcp/data}"
 OUT="${ORCA_MCP_HOST_LIST:-$HOME/.config/orca/mcp-servers/.orca/bot-tools.json}"
 
 [ -f "$GARDEN" ] || { echo "no garden at $GARDEN" >&2; exit 0; }
 mkdir -p "$(dirname "$OUT")"
 [ -f "$OUT" ] || echo '{}' >"$OUT"
 
+hours='[]'
+if [ -f "$HOURS_DATA/proxy.json" ] && [ -f "$HOURS_DATA/grant.json" ]; then
+  hours="$(jq -c '[{key: "hours", value: {type: "http", url: "http://127.0.0.1:\(.port)/mcp", headers: {Authorization: "Bearer \(.secret)"}}}]' "$HOURS_DATA/proxy.json")"
+fi
+
 tmp="$(mktemp "$OUT.XXXXXX")"
-jq --slurpfile garden "$GARDEN" '
-  ($garden[0].servers // {}) as $g
+jq --slurpfile garden "$GARDEN" --argjson hours "$hours" '
+  ((($garden[0].servers // {}) | to_entries | map(select(.value.enabled != false))) + $hours) as $g
+  | ($g | map(.key)) as $gardenNames
   | ((.servers // []) | map({key: .name, value: .}) | from_entries) as $old
-  | ([(.servers // [])[] | select(._garden != true)]) as $own
-  | ($own | map(.name)) as $ownNames
-  | .servers = $own + [
-      $g | to_entries[]
-      | select(.value.enabled != false)
-      | select(.key | IN($ownNames[]) | not)
+  | .servers = [(.servers // [])[] | select(._garden != true) | select(.name | IN($gardenNames[]) | not)] + [
+      $g[]
       | .key as $name | .value as $s
       | (if $s.type == "stdio"
           then {name: $name, command: $s.command, args: ($s.args // [])}
