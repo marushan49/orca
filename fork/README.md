@@ -1,6 +1,9 @@
 # marushan49 fork
 
-Own build of Orca from this fork, kept current with `stablyai/orca`. The only code change is `src/main/updater/fork-updater-enabled.ts`: the built-in updater is off, so an upstream release never replaces the fork build.
+Own build of Orca from this fork, kept current with `stablyai/orca`. Code changes against upstream:
+
+- `src/main/updater/fork-updater-enabled.ts`: the built-in updater is off, so an upstream release never replaces the fork build.
+- `agentDefaultSurface` defaults to `chat` in `src/shared/settings/default-global-settings.ts` and `host-owned-settings.ts`. Agents without their own choice in Settings start as chats on the Mac and on every server.
 
 | Host         | Role                                                   | Address                       |
 | ------------ | ------------------------------------------------------ | ----------------------------- |
