@@ -34,11 +34,13 @@ The script installs Node 24 (pinned, checksum-verified) into `~/.local/share/orc
 ```sh
 pnpm install --frozen-lockfile
 pnpm build:release
+pnpm build:orcad-prebuilds
+pnpm build:orcad-template --targets linux-<arch>-glibc
 node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
 pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --<arch> --publish never
 ```
 
-`build:release` needs Docker on Linux (clipboard helper). The unpacked app is copied to `~/.local/share/orca-fork/app`. The Mac builds `--mac dir --arm64` unsigned and ad-hoc signs `/Applications/Orca.app`.
+`build:release` needs Docker on Linux (clipboard helper). Without the orcad template `orca-ide serve` falls back to Electron, which needs an X display and fails on the headless servers. The template is built for the host target only; the full template build needs prebuilds from every platform. The unpacked app is copied to `~/.local/share/orca-fork/app`. The Mac builds `--mac dir --arm64` unsigned and ad-hoc signs `/Applications/Orca.app`.
 
 ## Set up a host
 
