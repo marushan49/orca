@@ -60,10 +60,14 @@ sync_upstream() {
   if ! git -C "$SRC" -c user.name="orca-fork-sync" -c user.email="orca-fork-sync@localhost" \
     merge -q --no-edit upstream/main; then
     git -C "$SRC" merge --abort || true
-    log "sync: CONFLICT merging upstream/main, nothing pushed; resolve manually in ~/projects/orca"
+    log "sync: CONFLICT merging upstream/main, nothing pushed; resolve manually in $SRC"
     return 1
   fi
-  git -C "$SRC" push -q "$push_url" main
+  if ! git -C "$SRC" push -q "$push_url" main; then
+    git -C "$SRC" reset -q --hard origin/main
+    log "sync: push failed, local merge discarded"
+    return 1
+  fi
   log "sync: merged upstream $(git -C "$SRC" rev-parse --short upstream/main), pushed $(git -C "$SRC" rev-parse --short HEAD)"
 }
 
