@@ -97,7 +97,7 @@ build_mac() {
     pnpm build:native
     pnpm build:release:javascript
     node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
-    CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
+    CSC_NAME=- CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --config config/electron-builder.config.cjs \
       --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false") \
     >>"$LOG_DIR/build.log" 2>&1
   local running=0
@@ -130,9 +130,9 @@ update() {
     log "update: building $(git -C "$SRC" rev-parse --short HEAD)"
     start="$(date +%s)"
     if [ "$(uname -s)" = Darwin ]; then
-      build_mac
+      build_mac || { log "update: build failed, see build.log"; exit 1; }
     else
-      build_linux
+      build_linux || { log "update: build failed, see build.log"; exit 1; }
     fi
     echo "$head" >"$LOG_DIR/built-commit"
     log "update: built $(git -C "$SRC" rev-parse --short HEAD) in $(($(date +%s) - start))s"
