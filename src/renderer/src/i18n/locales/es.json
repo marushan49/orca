@@ -13426,7 +13426,14 @@
           "usageLabel": "Uso",
           "usageTitle": "Créditos de IA",
           "ghMismatch": "La sesión de GitHub CLI está iniciada como @{{ghLogin}}. Se usa la caché de Copilot CLI de @{{copilotLogin}}.",
-          "staleUsage": "Último uso conocido. No se pudo actualizar ({{reason}})"
+          "staleUsage": "Último uso conocido. No se pudo actualizar ({{reason}})",
+          "signedIn": "Sesión iniciada",
+          "signedInFrom": "Sesión iniciada. Orca consulta los créditos de IA en la fuente «{{source}}».",
+          "signedInGeneric": "Sesión iniciada a través de Copilot CLI en este equipo.",
+          "signedOut": "No se encontró ninguna sesión de GitHub Copilot CLI en este equipo",
+          "source": {
+            "cliCache": "Caché de Copilot CLI"
+          }
         },
         "CursorAccountsSection": {
           "dashboardLink": "Panel de Cursor",
@@ -17567,13 +17574,11 @@
           "b2735221f5": "Cargando…",
           "8608ce4cb1": "La vista previa de Markdown no está disponible para archivos binarios.",
           "37a0e81fa6": "Cargando vista previa…",
-          "8b1a605bae": "Este archivo está en estado de conflicto, pero no hay ningún archivo del worktree disponible para editar.",
           "2a512bb46a": "Reintentar",
           "39f018b052": "No se puede cargar el archivo",
           "8a0898ae4c": "El diff de texto no está disponible para este archivo.",
           "3c6e71df22": "El diff de texto no está disponible para este archivo en la comparación de ramas.",
-          "6c4f1a8d2e": "Los detalles del check no están disponibles.",
-          "resolveConflictGuidance": "Resuelve el conflicto en Git o restaura uno de los lados antes de volver a abrirlo."
+          "6c4f1a8d2e": "Los detalles del check no están disponibles."
         },
         "EditorPanelHeader": {
           "4157f3cbf3": "Abrir vista previa de Markdown",
@@ -25184,6 +25189,7 @@
       "full": "Raíz del repositorio",
       "back": "Volver a {{path}}",
       "retry": "Reintentar",
+      "startingDistro": "Iniciando {{distro}}…",
       "sparseStatus": "Checkout disperso",
       "scopeDetails": "Acerca del alcance del checkout disperso",
       "scopeExplanation": "El selector de carpetas cambia lo que ves, no los archivos del checkout. La raíz del repositorio incluye los archivos presentes en la raíz y en las carpetas superiores.",
@@ -28884,7 +28890,6 @@
         "failedFor": "No se pudo generar una imagen para {{name}}.",
         "cancel": "Cancelar",
         "cancelRunning": "Cancelar la generación",
-        "edit": "Editar descripción",
         "signedOut": "{{agent}} no ha iniciado sesión. Inicia sesión en él y vuelve a intentarlo.",
         "signIn": "Iniciar sesión",
         "signInAgent": "Iniciar sesión en {{agent}}",
@@ -29278,10 +29283,8 @@
       "hostUpdate": "Actualiza Orca en {{host}}",
       "hostNoBots": "Orca en {{host}} aún no puede ejecutar bots",
       "fromTemplate": "Plantilla",
-      "uploadOrPaste": "<upload>Sube</upload> o pega",
       "purposeLabel": "Identidad",
       "purposePlaceholder": "Quién es y qué hace",
-      "uploadPasteOrDrop": "o sube, pega o suelta la tuya",
       "pasteHint": "Pega una imagen con {{shortcut}}",
       "changePicture": "Cambiar imagen",
       "hostNeedsServer": "Necesita un servidor de Orca",
